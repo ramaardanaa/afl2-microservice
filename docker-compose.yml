@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: afl2db
+      POSTGRES_USER: afl2
+      POSTGRES_PASSWORD: afl2secret
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - afl2-network
+
+  web:
+    build: ./web
+    image: afl2-web:1.0
+    environment:
+      DB_HOST: db
+      DB_NAME: afl2db
+      DB_USER: afl2
+      DB_PASSWORD: afl2secret
+      SECRET_KEY: ganti-dengan-secret-yang-panjang
+    depends_on:
+      - db
+    deploy:
+      replicas: 3
+    networks:
+      - afl2-network
+
+  loadbalancer:
+    build: ./nginx
+    image: afl2-loadbalancer:1.0
+    ports:
+      - "8000:80"
+    depends_on:
+      - web
+    networks:
+      - afl2-network
+
+volumes:
+  db_data:
+
+networks:
+  afl2-network:
+    driver: bridge
